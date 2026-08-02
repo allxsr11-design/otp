@@ -3,6 +3,31 @@ import time
 from datetime import datetime
 from telegram import Bot, InlineKeyboardButton, InlineKeyboardMarkup
 import re
+from flask import Flask
+import threading
+import os
+
+# ==========================================
+# FLASK SERVER CODE (রেন্ডারের পোর্ট সমস্যার জন্য)
+# ==========================================
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "Bot is running successfully!"
+
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host='0.0.0.0', port=port)
+
+# ফ্লাস্ক সার্ভার ব্যাকগ্রাউন্ডে চালু করা হচ্ছে
+t = threading.Thread(target=run_flask)
+t.daemon = True
+t.start()
+
+# ==========================================
+# আপনার অরিজিনাল বট কোড
+# ==========================================
 
 # ------------------ تمہاری ڈیٹیلز ------------------
 API_URL = "http://147.135.212.197/crapi/st/viewstats"
@@ -24,7 +49,7 @@ def fetch_sms():
         response.raise_for_status()
         data = response.json()
         
-        # ڈیبگ پرنٹ (ایک بار دیکھ لو، پھر ہٹا سکتے ہو)
+        # ڈیبگ پرنٹ
         print("API response type:", type(data))
         if data and isinstance(data, list) and data:
             print("First entry example:", data[0])
@@ -193,7 +218,7 @@ country_map = {
     "598": ("Uruguay", "🇺🇾"),
     "599": ("Caribbean Netherlands", "🇧🇶"),
     "670": ("Timor-Leste", "🇹🇱"),
-    "672": ("Norfolk Island", "🇳🇫"),  # Antarctica shared sometimes
+    "672": ("Norfolk Island", "🇳🇫"),
     "673": ("Brunei", "🇧🇳"),
     "674": ("Nauru", "🇳🇷"),
     "675": ("Papua New Guinea", "🇵🇬"),
@@ -242,7 +267,6 @@ country_map = {
     "995": ("Georgia", "🇬🇪"),
     "996": ("Kyrgyzstan", "🇰🇬"),
     "998": ("Uzbekistan", "🇺🇿"),
-    # مزید چاہیے تو یہاں ایڈ کر سکتے ہیں (jaise special cases: NANP shared 1 for Canada etc., but main US rakha)
 }
 last_seen_time = None
 
@@ -281,7 +305,7 @@ while True:
 
         # Country detection
         country_code = ""
-        clean_phone = phone.lstrip('+')  # + ہٹا دو اگر ہو
+        clean_phone = phone.lstrip('+')
         for code in sorted(country_map.keys(), key=len, reverse=True):
             if clean_phone.startswith(code):
                 country_code = code
@@ -295,7 +319,7 @@ while True:
 
         masked_phone = phone[:5] + "**" + phone[-5:] if len(phone) >= 10 else phone
 
-        # OTP detect - تمام زبانوں سے
+        # OTP detect
         otp = "N/A"
         otp_match = re.search(
             r'(?:code|كود|رمز|كود التفعيل|رمز التحقق|código|кود|验证码|code de vérification|codice|verification code|Your .* code|Your .* código|Your .* код|imo verification code|WhatsApp code|code is|is)[\s\W:-]*(\d{3,8})',
@@ -312,12 +336,12 @@ while True:
 
         text = f"""✉️ *New {escape_v2(app)} OTP Received*
 
-> *Time:* {escape_v2(timestamp)} ""
-> *Country:* {escape_v2(country)}, {flag} ""
-> *Service:* {escape_v2(app)} ""
-> *Number:* `{escape_v2(masked_phone)}` ""
-> *OTP:* ```{escape_v2(otp)}``` ""
-> *Message:* ""
+> *Time:* {escape_v2(timestamp)} 
+> *Country:* {escape_v2(country)}, {flag} 
+> *Service:* {escape_v2(app)} 
+> *Number:* `{escape_v2(masked_phone)}` 
+> *OTP:* ```{escape_v2(otp)}``` 
+> *Message:* 
 > {escape_v2(full_msg.replace('n', '\\n').replace('  ', ' '))}
 
 ──────────────────────────────"""
